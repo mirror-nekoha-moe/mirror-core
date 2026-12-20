@@ -152,11 +152,11 @@ export class WebhookService {
         let mirrorLinks = `[osu!direct](osu://s/${id})`;
         let url = `https://osu.ppy.sh/beatmapsets/${id}`;
         if (mirrorBase) {
-            const downloadLink = `[Download](${mirrorBase}/api/download/${id})`;
-            const noVideoLink = `[No Video](${mirrorBase}/api/download/${id}?noVideo=1)`;
-            const pageLink = `[Mirror Page](${mirrorBase}/beatmapset/${id})`;
+            const downloadLink = `[Download](${mirrorBase}/api/beatmapsets/${id}/download)`;
+            const noVideoLink = `[No Video](${mirrorBase}/api/beatmapsets/${id}/download?noVideo=1)`;
+            const pageLink = `[Mirror Page](${mirrorBase}/beatmapsets/${id})`;
             mirrorLinks = `${downloadLink} • ${noVideoLink} • ${pageLink}`;
-            url = `${mirrorBase}/beatmapset/${id}`;
+            url = `${mirrorBase}/beatmapsets/${id}`;
         }
 
         const embed: Record<string, any> = {
