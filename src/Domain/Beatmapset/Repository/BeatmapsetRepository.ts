@@ -36,6 +36,7 @@ export class BeatmapsetRepository {
                 is_scoreable,
                 language_id,
                 last_updated,
+                last_sync,
                 legacy_thread_url,
                 list,
                 list_2x,
@@ -84,7 +85,7 @@ export class BeatmapsetRepository {
                 $46,$47,$48,$49,$50,
                 $51,$52,$53,$54,$55,
                 $56,$57,$58,$59,$60,
-                $61,$62
+                $61,$62,$63
             )
             ON CONFLICT (id) DO UPDATE SET
                 anime_cover = EXCLUDED.anime_cover,
@@ -113,6 +114,7 @@ export class BeatmapsetRepository {
                 is_scoreable = EXCLUDED.is_scoreable,
                 language_id = EXCLUDED.language_id,
                 last_updated = EXCLUDED.last_updated,
+                last_sync = EXCLUDED.last_sync,
                 legacy_thread_url = EXCLUDED.legacy_thread_url,
                 list = EXCLUDED.list,
                 list_2x = EXCLUDED.list_2x,
@@ -176,6 +178,7 @@ export class BeatmapsetRepository {
             beatmapset.is_scoreable,
             beatmapset.language_id,
             beatmapset.last_updated,
+            beatmapset.last_sync,
             beatmapset.legacy_thread_url,
             beatmapset.list,
             beatmapset.list_2x,

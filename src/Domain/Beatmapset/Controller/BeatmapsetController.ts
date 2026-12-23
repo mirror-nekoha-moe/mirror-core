@@ -219,7 +219,8 @@ export class BeatmapsetController {
             mode_mania_count: rawBeatmapset.beatmaps?.filter((bm: any) => bm.mode === 'mania').length ?? 0,
 
             downloaded: downloadedState,
-            file_size: dbRow?.file_size ?? null
+            file_size: dbRow?.file_size ?? null,
+            last_sync: new Date()
         };
         
         // Insert or update beatmapset

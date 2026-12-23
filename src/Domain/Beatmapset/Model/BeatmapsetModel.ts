@@ -35,6 +35,7 @@ export interface Beatmapset {
     is_scoreable: boolean | null;
     language_id: number | null;
     last_updated: Date | null;
+    last_sync: Date | null;
     legacy_thread_url: string | null;
     list: string | null;
     list_2x: string | null;

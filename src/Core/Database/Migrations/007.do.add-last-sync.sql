@@ -1,0 +1,1 @@
+ALTER TABLE public.beatmapset_metadata ADD COLUMN IF NOT EXISTS last_sync TIMESTAMPTZ NULL DEFAULT NULL;
