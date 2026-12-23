@@ -13,6 +13,7 @@ import { RankNotifier } from '@Task/Controller/RankNotifier';
 import { ScoreFetcher } from '@Task/Controller/ScoreFetcher';
 import { StatsUpdater } from '@Task/Controller/StatsUpdater';
 import { TaskQueueWorker } from '@Task/Controller/TaskQueueWorker';
+import { UserTagFetcher } from '@Task/Controller/UserTagFetcher';
 
 export class TaskRunner {
     static async sleep(ms: number): Promise<void> {
@@ -57,6 +58,9 @@ export class TaskRunner {
 
             // Zip finished months by mode, once per day
             ArchiveBuilder.run(1440, 60);
+
+            // osu! tag list for /api/tags, once per hour
+            UserTagFetcher.run(60, 10);
 
             // Discord Bot command handler
             TaskQueueWorker.run(10);
