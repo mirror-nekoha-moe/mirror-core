@@ -61,6 +61,8 @@ export class BeatmapsetController {
     static async fetchBeatmapsetFromOsu(id: number, allowDownload: boolean, forceRedownload: boolean = false, throwOnError: boolean = false, downloadUnranked: boolean = false, alwaysDownload: boolean = false): Promise<any> {
         let osuApiInstance = await OsuApiService.v2.getApiInstance();
   
+        let notFoundOnOsu = false;
+
         try {
             // Wrap the API call to handle errors
             const getBeatmapset = async () => {
@@ -68,6 +70,7 @@ export class BeatmapsetController {
                     return await osuApiInstance.getBeatmapset(id);
                 } catch (err: any) {
                     if (err?.status_code === 404 || err?.message === 'Not Found' || (err instanceof Error && err.message.includes('Not Found'))) {
+                        notFoundOnOsu = err?.status_code === 404;
                         return null;
                     }
                     // Handle rate limits
@@ -84,10 +87,14 @@ export class BeatmapsetController {
             // Use any to match Node.js behavior since types don't match actual API response
             const rawBeatmapset = await getBeatmapset() as any;
 
-            // If API returns null → treat as deleted
+            // If API returns null, treat as deleted
             if (!rawBeatmapset) {
                 const exists = await BeatmapsetRepository.beatmapsetExists(id);
-                if (exists) {
+                if (exists && notFoundOnOsu) {
+                    // surely this will not backfire when osu api is silly
+                    console.warn(chalk.yellow(`Beatmapset ${id} not found, but in DB, marking deleted`));
+                    await BeatmapsetRepository.markDeleted(id, new Date());
+                } else if (exists) {
                     console.warn(chalk.yellow(`Beatmapset ${id} not found, but in DB`));
                 } else {
                     if (Environment.env.DEBUG_LOGGING) {
@@ -322,7 +329,20 @@ export class BeatmapsetController {
                         const chunk = batchIds.slice(j, j + concurrencyLimit);
                         const promises = chunk.map(id => 
                             osuApiInstance.getBeatmapset(id)
-                                .catch((err: unknown) => {
+                                .catch(async (err: any) => {
+                                    // probably deleted
+                                    if (err?.status_code === 404) {
+                                        await new Promise(resolve => setTimeout(resolve, 10000));
+                                        try {
+                                            return await osuApiInstance.getBeatmapset(id);
+                                        } catch (retryErr: any) {
+                                            if (retryErr?.status_code === 404) {
+                                                console.warn(chalk.yellow(`Beatmapset ${id} not found on osu!, marking deleted`));
+                                                await BeatmapsetRepository.markDeleted(id, new Date());
+                                            }
+                                            return null;
+                                        }
+                                    }
                                     console.warn(chalk.yellow(`Failed to fetch beatmapset ${id}:`), err instanceof Error ? err.message : err);
                                     return null;
                                 })
