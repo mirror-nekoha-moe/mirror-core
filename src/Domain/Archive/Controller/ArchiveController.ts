@@ -13,7 +13,7 @@ const ARCHIVE_MODES = [
 
 const ARCHIVES_AT_ONCE = 4;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-const BYTES_PER_GB = 1024 * 1024 * 1024;
+const BYTES_PER_GB = 1000 * 1000 * 1000;
 
 interface ArchiveJob {
     name: string;
