@@ -20,6 +20,10 @@ export class Environment {
             'OSU_API_CLIENT_ID',
             'OSU_API_CLIENT_SECRET',
 
+            // osu! account
+            'OSU_USERNAME',
+            'OSU_PASSWORD_MD5',
+
             // PostgreSQL
             'PG_HOSTNAME',
             'PG_USERNAME',
@@ -76,6 +80,9 @@ export class Environment {
     static schema = {
         OSU_API_CLIENT_ID: String,
         OSU_API_CLIENT_SECRET: String,
+
+        OSU_USERNAME: String,
+        OSU_PASSWORD_MD5: String,
 
         PG_HOSTNAME: String,
         PG_USERNAME: String,
