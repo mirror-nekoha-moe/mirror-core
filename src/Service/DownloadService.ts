@@ -7,6 +7,7 @@ import chalk from 'chalk';
 import { Curl } from 'node-libcurl';
 
 import { Environment } from '@Bootstrap/Environment';
+import { WebhookService } from '@Service/WebhookService';
 
 export class DownloadService {
     static basePath = path.resolve(__dirname, Environment.env.STORAGE_DIR!);
@@ -38,7 +39,9 @@ export class DownloadService {
                     return reject(new Error(`Rate limited (429) when fetching download URL for beatmapset ${beatmapsetId}`));
                 }
                 if (!finalUrl.startsWith("https://bm") && !finalUrl.startsWith("http://bm")) {
-                    return reject(new Error("Invalid download domain: " + new URL(finalUrl).hostname + "\n" + chalk.yellow("**(Probably Download disabled)**")));
+                    const host = new URL(finalUrl).hostname;
+                    WebhookService.sendAlert(`Invalid FQDN for beatmapset ${beatmapsetId}: ${host}`).catch(() => {});
+                    return reject(new Error("Invalid download domain: " + host + "\n" + chalk.yellow("**(Probably Download disabled)**")));
                 }
                 resolve(finalUrl);
             });
