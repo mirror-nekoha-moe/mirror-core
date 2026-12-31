@@ -7,31 +7,21 @@ import chalk from 'chalk';
 import { Curl } from 'node-libcurl';
 
 import { Environment } from '@Bootstrap/Environment';
-import { CookieService } from "Service/CookieService";
 
 export class DownloadService {
     static basePath = path.resolve(__dirname, Environment.env.STORAGE_DIR!);
 
     static async getDownloadUrl(beatmapsetId: number): Promise<string> {
-        let osu_session = CookieService.getSession();
-
-        if (!osu_session) {
-            throw new Error("osu_session must be a non-empty string");
-        }
-
-        // Decode once if needed (sometimes %25 means double-encoded)
-        let cookieValue = osu_session;
-        if (cookieValue.includes("%25")) cookieValue = decodeURIComponent(cookieValue);
-
-        const url = `https://osu.ppy.sh/beatmapsets/${beatmapsetId}/download`;
+        const username = encodeURIComponent(Environment.env.OSU_USERNAME);
+        const passwordMd5 = Environment.env.OSU_PASSWORD_MD5;
+        const url = `https://osu.ppy.sh/d/${beatmapsetId}?u=${username}&h=${passwordMd5}`;
 
         return await new Promise<string>((resolve, reject) => {
             const curl = new Curl();
 
             curl.setOpt("URL", url);
             curl.setOpt("FOLLOWLOCATION", true);
-            curl.setOpt("COOKIE", cookieValue);
-            curl.setOpt("REFERER", `https://osu.ppy.sh/beatmapsets/${beatmapsetId}`);
+            curl.setOpt("USERAGENT", "osu!");
             curl.setOpt("HTTPHEADER", [
                 "Accept: */*",
                 "Connection: keep-alive",
@@ -47,8 +37,8 @@ export class DownloadService {
                 if (statusCode === 429) {
                     return reject(new Error(`Rate limited (429) when fetching download URL for beatmapset ${beatmapsetId}`));
                 }
-                if (!finalUrl || !finalUrl.startsWith("https://bm")) {
-                    return reject(new Error("Invalid download domain: " + finalUrl + "\n" + chalk.yellow("**(Probably Download disabled)**")));
+                if (!finalUrl.startsWith("https://bm") && !finalUrl.startsWith("http://bm")) {
+                    return reject(new Error("Invalid download domain: " + new URL(finalUrl).hostname + "\n" + chalk.yellow("**(Probably Download disabled)**")));
                 }
                 resolve(finalUrl);
             });
@@ -130,7 +120,7 @@ export class DownloadService {
         const stats = fs.statSync(filePath);
         const fileSize = stats.size;
 
-        console.log(chalk.cyan(`Downloaded: ${chalk.whiteBright(filePath)} (${chalk.whiteBright((fileSize / (1024 * 1024)).toFixed(2))} MB)`));
+        console.log(chalk.cyan(`Downloaded: ${chalk.whiteBright(filePath)} (${chalk.whiteBright((fileSize / (1024 * 1024)).toFixed(2))} MB) from ${chalk.whiteBright(new URL(url).hostname)}`));
         return { filePath, fileSize };
     }
 
