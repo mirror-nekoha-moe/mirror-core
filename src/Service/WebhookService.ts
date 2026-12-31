@@ -37,6 +37,13 @@ export class WebhookService {
         await this.post(webhookUrl, { content });
     }
 
+    static async sendAlert(content: string): Promise<void> {
+        const webhookUrl = Environment.env.MIRROR_LOG_ALERT;
+        if (!webhookUrl) return;
+
+        await this.post(webhookUrl, { content });
+    }
+
     // beatmapset is null if TRACK_ALL_MAPS is off, use event data then
     static async sendUploadEmbed(event: any, beatmapsetId: number, beatmapset: any): Promise<void> {
         const webhookUrl = Environment.env.MIRROR_LOG_UPLOAD;
