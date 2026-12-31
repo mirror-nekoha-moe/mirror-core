@@ -16,7 +16,7 @@ export class DownloadService {
         const passwordMd5 = Environment.env.OSU_PASSWORD_MD5;
         const url = `https://osu.ppy.sh/d/${beatmapsetId}?u=${username}&h=${passwordMd5}`;
 
-        return await new Promise<string>((resolve, reject) => {
+        return new Promise<string>((resolve, reject) => {
             const curl = new Curl();
 
             curl.setOpt("URL", url);
@@ -26,11 +26,11 @@ export class DownloadService {
                 "Accept: */*",
                 "Connection: keep-alive",
             ]);
-
+            
             // mimic curl -L
             curl.setOpt("SSL_VERIFYPEER", false);
 
-            curl.on("end", function (this: Curl, statusCode: number, body: Buffer, headers: Array<string>) {
+            curl.on("end", function (this: Curl, statusCode: number) {
                 const finalUrl = String(this.getInfo("EFFECTIVE_URL"));
                 this.close();
 
@@ -59,7 +59,7 @@ export class DownloadService {
         for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
                 const url = await DownloadService.getDownloadUrl(beatmapsetId);
-                return await DownloadService.attemptDownload(url, beatmapsetId, attempt);
+                return await DownloadService.attemptDownload(url, beatmapsetId);
             } catch (err) {
                 lastError = err;
                 if (attempt < MAX_ATTEMPTS) {
@@ -71,7 +71,7 @@ export class DownloadService {
         throw lastError;
     }
 
-    private static async attemptDownload(url: string, beatmapsetId: number, attempt: number): Promise<{ filePath: string; fileSize: number }> {
+    private static async attemptDownload(url: string, beatmapsetId: number): Promise<{ filePath: string; fileSize: number }> {
         const folderPath = path.join(this.basePath, String(beatmapsetId));
         fs.mkdirSync(folderPath, { recursive: true });
 
@@ -80,32 +80,19 @@ export class DownloadService {
             throw new Error("Failed to download: " + response.statusText);
         }
 
-        let filename: string = `${beatmapsetId}.osz`;
-        
+        const filename = `${beatmapsetId}.osz`;
         const filePath = path.join(folderPath, filename);
-        // download with .tmp suffix
         const tmpPath = `${filePath}.tmp`;
 
-        // Stream response to disk
-        const fileStream = fs.createWriteStream(tmpPath);
-        const readableStream = Readable.fromWeb(response.body as any);
         try {
-            await pipeline(readableStream, fileStream);
-
-            // Strip multipart form-data wrapper if present.
-            // Some responses prepend headers before the ZIP content (PK\x03\x04 magic).
+            await pipeline(Readable.fromWeb(response.body as any), fs.createWriteStream(tmpPath));
             await DownloadService.stripMultipartPrefix(tmpPath);
-
-            // Validate the zip has a proper end-of-central-directory signature
             await DownloadService.validateZip(tmpPath);
-
             fs.renameSync(tmpPath, filePath);
         } catch (err) {
-            // Clean up partial file on stream failure
-            try { 
+            try {
                 fs.unlinkSync(tmpPath);
-            } 
-            catch {}
+            } catch {}
             throw err;
         }
 
@@ -116,23 +103,14 @@ export class DownloadService {
             }
         }
 
-        // Get file size in bytes
-        const stats = fs.statSync(filePath);
-        const fileSize = stats.size;
+        const fileSize = fs.statSync(filePath).size;
 
         console.log(chalk.cyan(`Downloaded: ${chalk.whiteBright(filePath)} (${chalk.whiteBright((fileSize / (1024 * 1024)).toFixed(2))} MB) from ${chalk.whiteBright(new URL(url).hostname)}`));
         return { filePath, fileSize };
     }
 
-    
-    // Validates that the file is a complete zip archive by checking for the
-    // end-of-central-directory (EOCD) signature in the last 64KB of the file.
-    // Throws if the signature is not found (truncated/corrupt download).
-    
     private static async validateZip(filePath: string): Promise<void> {
-        const EOCD_SIG = Buffer.from([0x50, 0x4B, 0x05, 0x06]); // PK\x05\x06
-        
-        // EOCD can be up to 64KB from end due to zip comment
+        const EOCD_SIG = Buffer.from([0x50, 0x4B, 0x05, 0x06]);
         const CHECK_TAIL = 65536;
 
         const stat = await fsp.stat(filePath);
@@ -149,61 +127,40 @@ export class DownloadService {
             await fd.close();
         }
 
-        // Search backwards for EOCD signature, returns if EOCD found
-        for (let i = buf.length - 22; i >= 0; i--) {
-            if (buf[i] === EOCD_SIG[0] && buf[i+1] === EOCD_SIG[1] &&
-                buf[i+2] === EOCD_SIG[2] && buf[i+3] === EOCD_SIG[3]) {
-                return;
-            }
+        if (buf.lastIndexOf(EOCD_SIG, buf.length - 22) === -1) {
+            throw new Error(`Zip validation failed (no EOCD signature): ${path.basename(filePath)} deleted for re-download`);
         }
-
-        // Not found - delete corrupt file and throw so retry kicks in
-        try {
-            fs.unlinkSync(filePath);
-        } catch {}
-        throw new Error(`Zip validation failed (no EOCD signature): ${path.basename(filePath)} deleted for re-download`);
     }
 
-    // If the file is prefixed with a multipart form-data header (i.e. does not start
-    // with the ZIP magic bytes PK\x03\x04), find the real ZIP start and truncate the file
-    // in-place by rewriting it without the prefix.
-    
+    // some responses have multipart headers before the zip
     private static async stripMultipartPrefix(filePath: string): Promise<void> {
-        const ZIP_MAGIC = Buffer.from([0x50, 0x4B, 0x03, 0x04]); // PK\x03\x04
-        const PEEK = 4096; // enough to find the boundary + headers
+        const ZIP_MAGIC = Buffer.from([0x50, 0x4B, 0x03, 0x04]);
+        const PEEK = 4096;
+        const CHUNK = 1024 * 1024;
 
         const fd = await fsp.open(filePath, 'r+');
         try {
             const peek = Buffer.alloc(PEEK);
-            const { bytesRead } = await fd.read(peek, 0, PEEK, 0);
-            if (bytesRead < 4) return;
+            await fd.read(peek, 0, PEEK, 0);
 
-            // If already starts with PK, nothing to do
-            if (peek[0] === ZIP_MAGIC[0] && peek[1] === ZIP_MAGIC[1] &&
-                peek[2] === ZIP_MAGIC[2] && peek[3] === ZIP_MAGIC[3]) return;
-
-            const offset = peek.indexOf(ZIP_MAGIC, 0);
-            if (offset <= 0) return; // no ZIP magic found - leave as-is
+            const offset = peek.indexOf(ZIP_MAGIC);
+            if (offset <= 0) return;
 
             console.log(chalk.yellow(`Stripping ${offset}-byte multipart prefix from ${path.basename(filePath)}`));
 
             const stat = await fd.stat();
             const totalSize = stat.size;
-            const newSize = totalSize - offset;
-
-            // Stream the file contents forward by 'offset' bytes
-            const CHUNK = 1024 * 1024; // 1 MB chunks
+            const buf = Buffer.alloc(CHUNK);
             let readPos = offset;
             let writePos = 0;
-            const buf = Buffer.alloc(CHUNK);
             while (readPos < totalSize) {
-                const { bytesRead: n } = await fd.read(buf, 0, CHUNK, readPos);
-                if (n === 0) break;
-                await fd.write(buf, 0, n, writePos);
-                readPos += n;
-                writePos += n;
+                const { bytesRead } = await fd.read(buf, 0, CHUNK, readPos);
+                if (bytesRead === 0) break;
+                await fd.write(buf, 0, bytesRead, writePos);
+                readPos += bytesRead;
+                writePos += bytesRead;
             }
-            await fd.truncate(newSize);
+            await fd.truncate(totalSize - offset);
         } finally {
             await fd.close();
         }
