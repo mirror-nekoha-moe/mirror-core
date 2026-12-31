@@ -12,7 +12,7 @@ import { WebhookService } from '@Service/WebhookService';
 export class DownloadService {
     static basePath = path.resolve(__dirname, Environment.env.STORAGE_DIR!);
 
-    static async getDownloadUrl(beatmapsetId: number): Promise<string> {
+    static async getDownloadUrl(beatmapsetId: number, isLastAttempt: boolean): Promise<string> {
         const username = encodeURIComponent(Environment.env.OSU_USERNAME);
         const passwordMd5 = Environment.env.OSU_PASSWORD_MD5;
         const url = `https://osu.ppy.sh/d/${beatmapsetId}?u=${username}&h=${passwordMd5}`;
@@ -40,7 +40,9 @@ export class DownloadService {
                 }
                 if (!finalUrl.startsWith("https://bm") && !finalUrl.startsWith("http://bm")) {
                     const host = new URL(finalUrl).hostname;
-                    WebhookService.sendAlert(`Invalid FQDN for beatmapset ${beatmapsetId}: ${host}`).catch(() => {});
+                    if (isLastAttempt) {
+                        WebhookService.sendAlert(`Invalid FQDN for beatmapset ${beatmapsetId}: ${host}`).catch(() => {});
+                    }
                     return reject(new Error("Invalid download domain: " + host + "\n" + chalk.yellow("**(Probably Download disabled)**")));
                 }
                 resolve(finalUrl);
@@ -61,7 +63,7 @@ export class DownloadService {
 
         for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                const url = await DownloadService.getDownloadUrl(beatmapsetId);
+                const url = await DownloadService.getDownloadUrl(beatmapsetId, attempt === MAX_ATTEMPTS);
                 return await DownloadService.attemptDownload(url, beatmapsetId);
             } catch (err) {
                 lastError = err;
