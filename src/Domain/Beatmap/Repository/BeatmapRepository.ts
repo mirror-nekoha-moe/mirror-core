@@ -153,6 +153,7 @@ export class BeatmapRepository {
             FROM public.${Environment.env.TABLE_BEATMAP} b
             JOIN public.${Environment.env.TABLE_BEATMAPSET} s ON s.id = b.beatmapset_id
             WHERE s.status IN ('ranked', 'approved', 'loved')
+              AND b.status IN ('ranked', 'approved', 'loved')
               AND s.ranked_date >= $1
               AND s.ranked_date < $2
               AND b.checksum IS NOT NULL
