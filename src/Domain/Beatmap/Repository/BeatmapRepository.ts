@@ -5,6 +5,17 @@ import { DatabaseHelper } from '@Core/Database/Helper';
 
 const pool = createPool();
 
+export interface CollectionBeatmap {
+    id: string;
+    beatmapset_id: string;
+    checksum: string;
+    mode_int: number;
+    difficulty_rating: number;
+    artist: string;
+    title: string;
+    version: string;
+}
+
 export class BeatmapRepository {
     static async insertBeatmap(beatmap: Beatmap): Promise<void> {
         await pool.query(`
@@ -130,6 +141,23 @@ export class BeatmapRepository {
             JOIN public.${Environment.env.TABLE_BEATMAPSET} s ON s.id = b.beatmapset_id
             WHERE s.status = 'graveyard' AND b.mode = 'osu'
         `);
+        return res.rows;
+    }
+
+    static async getRankedByDate(from: Date, to: Date): Promise<CollectionBeatmap[]> {
+        const res = await pool.query(`
+            SELECT b.id, b.beatmapset_id, b.checksum, b.mode_int, b.difficulty_rating,
+                   COALESCE(s.artist, '') AS artist,
+                   COALESCE(s.title, '') AS title,
+                   COALESCE(b.version, '') AS version
+            FROM public.${Environment.env.TABLE_BEATMAP} b
+            JOIN public.${Environment.env.TABLE_BEATMAPSET} s ON s.id = b.beatmapset_id
+            WHERE s.status IN ('ranked', 'approved', 'loved')
+              AND s.ranked_date >= $1
+              AND s.ranked_date < $2
+              AND b.checksum IS NOT NULL
+            ORDER BY b.beatmapset_id ASC, b.id ASC
+        `, [from, to]);
         return res.rows;
     }
 }
