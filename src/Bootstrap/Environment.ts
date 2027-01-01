@@ -39,6 +39,7 @@ export class Environment {
             'TABLE_STATS',
             'TABLE_API_CALLS_V2',
             'TABLE_ARCHIVE',
+            'TABLE_COLLECTION',
 
             // Settings
             'STORAGE_DIR',
@@ -98,6 +99,7 @@ export class Environment {
         TABLE_STATS: String,
         TABLE_API_CALLS_V2: String,
         TABLE_ARCHIVE: String,
+        TABLE_COLLECTION: String,
 
         STORAGE_DIR: String,
         ARCHIVE_DIR: String,
