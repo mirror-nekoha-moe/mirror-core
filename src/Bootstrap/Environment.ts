@@ -43,6 +43,7 @@ export class Environment {
             // Settings
             'STORAGE_DIR',
             'ARCHIVE_DIR',
+            'COLLECTION_DIR',
             'COOKIE_FILE',
             'DEBUG_LOGGING',
             'TRACK_ALL_MAPS'
@@ -100,6 +101,7 @@ export class Environment {
 
         STORAGE_DIR: String,
         ARCHIVE_DIR: String,
+        COLLECTION_DIR: String,
         COOKIE_FILE: String,
         DEBUG_LOGGING: Boolean,
         TRACK_ALL_MAPS: Boolean,
