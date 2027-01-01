@@ -3,6 +3,7 @@ import { ApiCallLogService } from '@Service/ApiCallLogService';
 import { ArchiveBuilder } from '@Task/Controller/ArchiveBuilder';
 import { BeatmapsetFetcher } from '@Task/Controller/BeatmapsetFetcher';
 import { BeatmapsetUpdater } from '@Task/Controller/BeatmapsetUpdater';
+import { CollectionBuilder } from '@Task/Controller/CollectionBuilder';
 import { CookieReader } from '@Task/Controller/CookieReader';
 import { EventFetcher } from '@Task/Controller/EventFetcher';
 import { GraveyardDownloader } from '@Task/Controller/GraveyardDownloader';
@@ -58,6 +59,9 @@ export class TaskRunner {
 
             // Zip finished months by mode, once per day
             ArchiveBuilder.run(1440, 60);
+
+            // rebuild collection.db and .osdb for every year, once per day
+            CollectionBuilder.run(1440, 60);
 
             // osu! tag list for /api/tags, once per hour
             UserTagFetcher.run(60, 10);
