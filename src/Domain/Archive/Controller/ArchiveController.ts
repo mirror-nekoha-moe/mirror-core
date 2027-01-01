@@ -12,7 +12,7 @@ const ARCHIVE_MODES = [
 ];
 
 const ARCHIVES_AT_ONCE = 4;
-const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const EXEC_DELAY = 8 * 60 * 60 * 1000;
 const BYTES_PER_GB = 1000 * 1000 * 1000;
 
 interface ArchiveJob {
@@ -53,8 +53,7 @@ export class ArchiveController {
             const month = monthStart.getUTCMonth();
             const monthEnd = new Date(Date.UTC(year, month + 1, 1));
 
-            // wait a day so maps ranked right before midnight are in the db
-            const readyAt = monthEnd.getTime() + ONE_DAY_MS;
+            const readyAt = monthEnd.getTime() + EXEC_DELAY;
             if (readyAt > now) {
                 break;
             }
