@@ -15,22 +15,6 @@ export class TaskQueueHandler {
 
         switch (job.task) {
             /**
-             * Download all ranked/loved/approved maps that are missing their .osz file.
-             * Params: none
-             */
-            case 'download_missing_ranked': {
-                const missing = await BeatmapsetRepository.getMissingByStatuses(
-                    ['ranked', 'loved', 'approved']
-                );
-                console.log(chalk.cyan(`[TaskQueue] download_missing_ranked: ${missing.length} maps to process`));
-                for (const row of missing) {
-                    await BeatmapsetController.fetchBeatmapsetFromOsu(row.id, true);
-                    await new Promise(r => setTimeout(r, 200));
-                }
-                break;
-            }
-
-            /**
              * Force-fetch and process one or more beatmapsets from the osu! API.
              */
             case 'fetch_beatmapset': {

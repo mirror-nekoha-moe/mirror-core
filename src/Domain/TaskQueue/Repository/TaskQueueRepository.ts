@@ -29,11 +29,6 @@ export class TaskQueueRepository {
         // Upsert all known tasks so the bot can discover them via SELECT
         const definitions = [
             {
-                task: 'download_missing_ranked',
-                description: 'Download all ranked/loved/approved beatmapsets that are missing their .osz file',
-                params_schema: {},
-            },
-            {
                 task: 'fetch_beatmapset',
                 description: 'Force-fetch and process a single beatmapset from the osu! API. Use --force to re-download even if already on disk.',
                 params_schema: { id: 'number (required) - beatmapset ID', force: 'bool (optional) - re-download even if the file is up to date' },
