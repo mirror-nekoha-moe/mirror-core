@@ -1,5 +1,6 @@
 import chalk from 'chalk';
 import { ApiCallLogService } from '@Service/ApiCallLogService';
+import { TaskStatusRepository } from '@Domain/TaskStatus/Repository/TaskStatusRepository';
 import { ArchiveBuilder } from '@Task/Controller/ArchiveBuilder';
 import { BeatmapsetFetcher } from '@Task/Controller/BeatmapsetFetcher';
 import { BeatmapsetUpdater } from '@Task/Controller/BeatmapsetUpdater';
@@ -23,6 +24,7 @@ export class TaskRunner {
     
     static async run(): Promise<void> {
         try {
+            await TaskStatusRepository.clear();
             ApiCallLogService.start();
             OsuAuthenticator.run(120, 1);
             CookieReader.run(60, 1);

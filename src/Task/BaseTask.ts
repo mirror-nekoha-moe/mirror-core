@@ -1,4 +1,5 @@
 import chalk from 'chalk';
+import { TaskStatusRepository } from '@Domain/TaskStatus/Repository/TaskStatusRepository';
 
 export abstract class BaseTask {
     static async runTask(interval: number, errorDelay: number, taskName: string, task: () => Promise<void>, initialDelay?: number): Promise<void> {
@@ -19,6 +20,7 @@ export abstract class BaseTask {
             if (running) return;
 
             running = true;
+            await TaskStatusRepository.markStarted(taskName).catch(() => {});
 
             try {
                 await task();
@@ -30,6 +32,7 @@ export abstract class BaseTask {
                     inErrorBackoff = false;
                 }
 
+                await TaskStatusRepository.markFinished(taskName, null, new Date(Date.now() + interval)).catch(() => {});
                 schedule(interval);
             } catch (err) {
                 console.error(
@@ -46,6 +49,11 @@ export abstract class BaseTask {
                     );
                 }
 
+                let message = String(err);
+                if (err instanceof Error) {
+                    message = err.message;
+                }
+                await TaskStatusRepository.markFinished(taskName, message, new Date(Date.now() + errorDelay)).catch(() => {});
                 schedule(errorDelay);
             } finally {
                 running = false;
@@ -55,6 +63,7 @@ export abstract class BaseTask {
         console.log(chalk.cyan(`Starting Task::${taskName}`));
         if (initialDelay && initialDelay > 0) {
             console.log(chalk.yellow(`Task::${taskName} delayed by ${initialDelay / 60000} minutes before first run`));
+            await TaskStatusRepository.markScheduled(taskName, new Date(Date.now() + initialDelay)).catch(() => {});
             schedule(initialDelay);
         } else {
             void execute();
