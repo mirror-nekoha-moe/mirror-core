@@ -39,11 +39,6 @@ export class TaskQueueRepository {
                 params_schema: { id: 'number (required) - beatmapset ID', force: 'bool (optional) - re-download even if the file is up to date' },
             },
             {
-                task: 'refresh_all',
-                description: 'Run the full filtered beatmapset refresh pass',
-                params_schema: {},
-            },
-            {
                 task: 'sync_file_sizes',
                 description: 'Scan all .osz files on disk and update file_size in the database',
                 params_schema: {},

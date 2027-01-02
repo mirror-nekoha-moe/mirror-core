@@ -57,16 +57,6 @@ export class TaskQueueHandler {
             }
 
             /**
-             * Run the full filtered refresh pass.
-             * Params: none
-             */
-            case 'refresh_all': {
-                console.log(chalk.cyan(`[TaskQueue] refresh_all`));
-                await BeatmapsetController.refreshAllBeatmapsetsFromOsu();
-                break;
-            }
-
-            /**
              * Scan all beatmapset folders on disk and update file_size in the DB.
              * Picks the largest .osz in each folder (skips broken/empty ones).
              * Params: none
