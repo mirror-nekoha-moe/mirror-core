@@ -2,6 +2,7 @@ import chalk from 'chalk';
 import fsp from 'fs/promises';
 import path from 'path';
 import { TaskQueueItem } from '@Domain/TaskQueue/Model/TaskQueueModel';
+import { TaskQueueRepository } from '@Domain/TaskQueue/Repository/TaskQueueRepository';
 import { BeatmapsetController } from '@Domain/Beatmapset/Controller/BeatmapsetController';
 import { BeatmapsetRepository } from '@Domain/Beatmapset/Repository/BeatmapsetRepository';
 import { Environment } from '@Bootstrap/Environment';
@@ -32,9 +33,10 @@ export class TaskQueueHandler {
                 }
                 const force = params.force === true || params.force === 'true';
                 console.log(chalk.cyan(`[TaskQueue] fetch_beatmapset: ${ids.length} map(s): ${ids.join(', ')}${force ? chalk.yellow(' (FORCE REDOWNLOAD)') : ''}`));
-                for (const id of ids) {
+                for (let i = 0; i < ids.length; i++) {
                     // forced redownload has to skip the GraveyardDownloader queue for unranked maps too
-                    await BeatmapsetController.fetchBeatmapsetFromOsu(id, true, force, false, force);
+                    await BeatmapsetController.fetchBeatmapsetFromOsu(ids[i], true, force, false, force);
+                    await TaskQueueRepository.updateProgress(job.id, i + 1, ids.length);
                     if (ids.length > 1) await new Promise(r => setTimeout(r, 200));
                 }
                 break;
@@ -50,9 +52,14 @@ export class TaskQueueHandler {
                 console.log(chalk.cyan(`[TaskQueue] sync_file_sizes: scanning ${storageDir}`));
 
                 const folders = await fsp.readdir(storageDir).catch(() => [] as string[]);
-                let updated = 0, skipped = 0;
+                let updated = 0, skipped = 0, checked = 0;
 
                 for (const folder of folders) {
+                    checked++;
+                    if (checked % 1000 === 0) {
+                        await TaskQueueRepository.updateProgress(job.id, checked, folders.length);
+                    }
+
                     const id = Number(folder);
                     if (!id) continue;
 
@@ -91,6 +98,7 @@ export class TaskQueueHandler {
                     }
                 }
 
+                await TaskQueueRepository.updateProgress(job.id, folders.length, folders.length);
                 console.log(chalk.green(`[TaskQueue] sync_file_sizes done: ${updated} updated, ${skipped} skipped`));
                 break;
             }

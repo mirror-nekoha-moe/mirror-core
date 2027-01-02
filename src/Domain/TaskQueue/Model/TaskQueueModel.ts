@@ -9,4 +9,5 @@ export interface TaskQueueItem {
     started_at: Date | null;
     finished_at: Date | null;
     error: string | null;
+    progress: { done: number; total: number } | null;
 }

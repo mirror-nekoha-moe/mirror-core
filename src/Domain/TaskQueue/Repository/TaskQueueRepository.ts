@@ -18,6 +18,8 @@ export class TaskQueueRepository {
             )
         `);
 
+        await pool.query(`ALTER TABLE public.task_queue ADD COLUMN IF NOT EXISTS progress JSONB NULL`);
+
         await pool.query(`
             CREATE TABLE IF NOT EXISTS public.task_definitions (
                 task        VARCHAR(100) PRIMARY KEY,
@@ -81,6 +83,13 @@ export class TaskQueueRepository {
         await pool.query(
             `UPDATE public.task_queue SET status = 'done', finished_at = NOW() WHERE id = $1`,
             [id]
+        );
+    }
+
+    static async updateProgress(id: number, done: number, total: number): Promise<void> {
+        await pool.query(
+            `UPDATE public.task_queue SET progress = $2 WHERE id = $1`,
+            [id, JSON.stringify({ done, total })]
         );
     }
 
