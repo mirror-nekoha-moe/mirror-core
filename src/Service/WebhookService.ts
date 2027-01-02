@@ -1,4 +1,5 @@
 import { Environment } from '@Bootstrap/Environment';
+import { MirrorLogRepository } from '@Domain/MirrorLog/Repository/MirrorLogRepository';
 
 const STATUS_TYPES = new Set(['qualify', 'disqualify', 'remove_from_loved']);
 const UPLOAD_EMBED_COLOR = 0xffcc22;
@@ -38,6 +39,8 @@ export class WebhookService {
     }
 
     static async sendAlert(content: string): Promise<void> {
+        MirrorLogRepository.insertMirrorLog({ type: 'alert', message: content }).catch(() => {});
+
         const webhookUrl = Environment.env.MIRROR_LOG_ALERT;
         if (!webhookUrl) return;
 
