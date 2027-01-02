@@ -60,8 +60,8 @@ export class TaskRunner {
             // Zip finished months by mode, once per day
             ArchiveBuilder.run(1440, 60);
 
-            // rebuild collection.db and .osdb for every year, once per day
-            CollectionBuilder.run(1440, 60);
+            // rebuild collection.db and .osdb for every year
+            CollectionBuilder.run(60, 10);
 
             // osu! tag list for /api/tags, once per hour
             UserTagFetcher.run(60, 10);
