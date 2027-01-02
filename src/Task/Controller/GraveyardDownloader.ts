@@ -5,6 +5,7 @@ import path from 'path';
 import { Environment } from '@Bootstrap/Environment';
 import { DownloadService } from '@Service/DownloadService';
 import { BeatmapsetRepository } from '@Domain/Beatmapset/Repository/BeatmapsetRepository';
+import { TaskStatusRepository } from '@Domain/TaskStatus/Repository/TaskStatusRepository';
 import { BaseTask } from '@Task/BaseTask';
 
 const basePath = path.resolve(__dirname, Environment.env.STORAGE_DIR!);
@@ -126,6 +127,7 @@ export class GraveyardDownloader {
                     ));
                 }
 
+                await TaskStatusRepository.updateProgress(this.name, downloaded, this.DAILY_LIMIT).catch(() => {});
                 await new Promise(resolve => setTimeout(resolve, this.DOWNLOAD_DELAY_MS));
             }
 

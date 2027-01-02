@@ -258,6 +258,14 @@ export class BeatmapsetRepository {
         return res.rows.map(r => Number(r.id));
     }
 
+    static async countUpTo(id: number): Promise<number> {
+        const res = await pool.query(
+            `SELECT COUNT(*) AS count FROM public.${Environment.env.TABLE_BEATMAPSET} WHERE id <= $1`,
+            [id]
+        );
+        return Number(res.rows[0].count);
+    }
+
     static async getQualifiedBeatmapsetIds(): Promise<number[]> {
         const res = await pool.query(
             `SELECT id FROM public.${Environment.env.TABLE_BEATMAPSET}

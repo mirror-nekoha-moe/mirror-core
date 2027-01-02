@@ -307,12 +307,14 @@ export class BeatmapsetController {
     * Beatmap updater
     * Fetch and process existing beatmapsets in the database
     */
-    static async refreshAllBeatmapsetsFromOsu(): Promise<void> {
+    static async refreshAllBeatmapsetsFromOsu(onProgress: (done: number, total: number) => Promise<void>): Promise<void> {
         let osuApiInstance = await OsuApiService.v2.getApiInstance();
 
         try {
             const cursor = await StatsRepository.getRefreshCursor();
             const ids = await BeatmapsetRepository.getAllBeatmapset(cursor);
+            const doneBefore = await BeatmapsetRepository.countUpTo(cursor);
+            const total = doneBefore + ids.length;
 
             console.log(chalk.cyan(`Refreshing ${ids.length} beatmapsets from osu! API (after ID ${cursor})...`));
 
@@ -350,6 +352,7 @@ export class BeatmapsetController {
 
                         const results = await Promise.all(promises);
                         beatmapsets.push(...results);
+                        await onProgress(doneBefore + i + j + chunk.length, total);
                         
                         await new Promise(resolve => setTimeout(resolve, 3000));
                     }
