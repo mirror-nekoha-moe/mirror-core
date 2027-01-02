@@ -40,6 +40,11 @@ export class TaskQueueRepository {
                 description: 'Scan all .osz files on disk and update file_size in the database',
                 params_schema: {},
             },
+            {
+                task: 'import_osz',
+                description: 'Import an uploaded .osz, builds the DB rows from the .osu files if osu! no longer has the set',
+                params_schema: { id: 'Beatmapset ID' },
+            },
         ];
 
         for (const def of definitions) {

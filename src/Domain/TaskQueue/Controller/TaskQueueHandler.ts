@@ -103,6 +103,16 @@ export class TaskQueueHandler {
                 break;
             }
 
+            case 'import_osz': {
+                const id = Number(params.id);
+                if (!id) {
+                    throw new Error('Missing param: id');
+                }
+                console.log(chalk.cyan(`[TaskQueue] import_osz: ${id}`));
+                await BeatmapsetController.importOsz(id);
+                break;
+            }
+
             default:
                 throw new Error(`Unknown task: "${job.task}"`);
         }

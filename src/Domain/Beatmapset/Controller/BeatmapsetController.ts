@@ -8,6 +8,12 @@ import { DownloadService } from "@Service/DownloadService";
 import { BeatmapsetRepository } from "@Domain/Beatmapset/Repository/BeatmapsetRepository";
 import { StatsRepository } from "@Domain/Stats/Repository/StatsRepository";
 import { BeatmapController } from '@Domain/Beatmap/Controller/BeatmapController';
+import { BeatmapRepository } from '@Domain/Beatmap/Repository/BeatmapRepository';
+import { Beatmapset } from '@Domain/Beatmapset/Model/BeatmapsetModel';
+import { Beatmap } from '@Domain/Beatmap/Model/BeatmapModel';
+import { ArchiveService } from '@Service/ArchiveService';
+import { OszService, OsuFile } from '@Service/OszService';
+import { BeatmapHelper } from '@Core/Beatmap/BeatmapHelper';
 
 const basePath = path.resolve(__dirname, Environment.env.STORAGE_DIR!);
 
@@ -387,5 +393,160 @@ export class BeatmapsetController {
         } catch (err) {
             console.error(chalk.red("Error in refreshAllBeatmapsetsFromOsu:"), err instanceof Error ? err.message : err);
         }
+    }
+
+    // ##############
+    // # osz import #
+    // ##############
+    static async importOsz(id: number): Promise<void> {
+        const oszPath = await ArchiveService.findOsz(id);
+        if (oszPath === null) {
+            throw new Error(`No .osz found for beatmapset ${id}`);
+        }
+
+        const processed = await this.fetchBeatmapsetFromOsu(id, false, false, true);
+        const exists = await BeatmapsetRepository.beatmapsetExists(id);
+
+        // deleted from osu!, so we need to parse the .osu files
+        if (!processed && !exists) {
+            const osuFiles = await OszService.readOsuFiles(oszPath);
+            await this.insertFromOsuFiles(id, osuFiles);
+        }
+
+        const stat = await fsp.stat(oszPath);
+        await BeatmapsetRepository.updateDownloadState(BigInt(id), true, BigInt(stat.size));
+        await BeatmapsetRepository.markDownloadedVersion(id);
+        console.log(chalk.green(`Imported .osz for beatmapset ${id}`));
+    }
+
+    private static async insertFromOsuFiles(id: number, osuFiles: OsuFile[]): Promise<void> {
+        const beatmaps: Beatmap[] = [];
+        for (const osuFile of osuFiles) {
+            // unsubmitted diffs have no id
+            if (osuFile.beatmap.metadata.beatmapId <= 0) {
+                continue;
+            }
+            beatmaps.push(this.beatmapFromOsuFile(id, osuFile));
+        }
+
+        if (beatmaps.length === 0) {
+            throw new Error(`No submitted .osu files in beatmapset ${id}`);
+        }
+
+        await BeatmapsetRepository.insertBeatmapset(this.beatmapsetFromOsuFile(id, osuFiles[0], beatmaps));
+        for (const beatmap of beatmaps) {
+            await BeatmapRepository.insertBeatmap(beatmap);
+        }
+        console.log(chalk.blue(`Built beatmapset ${id} from ${beatmaps.length} .osu files`));
+    }
+
+    private static beatmapFromOsuFile(id: number, osuFile: OsuFile): Beatmap {
+        const beatmap = osuFile.beatmap;
+        const difficulty = beatmap.difficulty;
+
+        return {
+            beatmapset_id: BigInt(id),
+            difficulty_rating: null,
+            id: BigInt(beatmap.metadata.beatmapId),
+            lazer_only: false,
+            mode: BeatmapHelper.modeName(beatmap.mode),
+            status: 'graveyard',
+            total_length: BeatmapHelper.msToSeconds(beatmap.totalLength),
+            user_id: null,
+            version: beatmap.metadata.version,
+            accuracy: BeatmapHelper.roundOneDecimal(difficulty.overallDifficulty),
+            ar: BeatmapHelper.roundOneDecimal(difficulty.approachRate),
+            bpm: BeatmapHelper.roundOneDecimal(beatmap.bpm),
+            convert: false,
+            count_circles: BigInt(beatmap.hittable),
+            count_sliders: BigInt(beatmap.slidable),
+            count_spinners: BigInt(beatmap.spinnable),
+            cs: BeatmapHelper.roundOneDecimal(difficulty.circleSize),
+            deleted_at: new Date(),
+            drain: BeatmapHelper.roundOneDecimal(difficulty.drainRate),
+            failtimes: null,
+            hit_length: BeatmapHelper.msToSeconds(beatmap.length),
+            is_scoreable: false,
+            last_updated: null,
+            mode_int: beatmap.mode,
+            owners: null,
+            passcount: null,
+            playcount: null,
+            url: null,
+            checksum: osuFile.checksum,
+            max_combo: null,
+            top_tag_ids: null,
+        };
+    }
+
+    private static beatmapsetFromOsuFile(id: number, osuFile: OsuFile, beatmaps: Beatmap[]): Beatmapset {
+        const metadata = osuFile.beatmap.metadata;
+
+        return {
+            anime_cover: null,
+            artist: metadata.artist,
+            artist_unicode: metadata.artistUnicode,
+            beatmap_count: beatmaps.length,
+            bpm: BeatmapHelper.roundOneDecimal(osuFile.beatmap.bpm),
+            can_be_hyped: false,
+            card: null,
+            card_2x: null,
+            converts: null,
+            cover: null,
+            cover_2x: null,
+            creator: metadata.creator,
+            current_nominations: null,
+            deleted_at: new Date(),
+            description: null,
+            discussion_enabled: null,
+            discussion_locked: null,
+            download_disabled: false,
+            downloaded: true,
+            downloaded_last_updated: null,
+            favourite_count: null,
+            file_size: null,
+            genre_id: null,
+            hype: null,
+            id: BigInt(id),
+            is_scoreable: false,
+            language_id: null,
+            last_updated: null,
+            last_sync: new Date(),
+            legacy_thread_url: null,
+            list: null,
+            list_2x: null,
+            mode_fruits_count: beatmaps.filter(bm => bm.mode === 'fruits').length,
+            mode_mania_count: beatmaps.filter(bm => bm.mode === 'mania').length,
+            mode_osu_count: beatmaps.filter(bm => bm.mode === 'osu').length,
+            mode_taiko_count: beatmaps.filter(bm => bm.mode === 'taiko').length,
+            more_information: null,
+            nominations_summary: null,
+            nsfw: null,
+            offset: null,
+            pack_tags: null,
+            playcount: null,
+            preview_url: null,
+            ranked_date: null,
+            rating: null,
+            ratings: null,
+            recent_favourites: null,
+            related_tags: null,
+            related_users: null,
+            slimcover: null,
+            slimcover_2x: null,
+            source: metadata.source,
+            spotlight: null,
+            status: 'graveyard',
+            storyboard: null,
+            submitted_date: null,
+            tags: metadata.tags.join(' '),
+            title: metadata.title,
+            title_unicode: metadata.titleUnicode,
+            track_id: null,
+            user: null,
+            user_id: null,
+            version_count: null,
+            video: null,
+        };
     }
 }
