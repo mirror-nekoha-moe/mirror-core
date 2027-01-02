@@ -1,5 +1,6 @@
 import chalk from 'chalk';
 import { WebhookService } from '@Service/WebhookService';
+import { MirrorLogRepository } from '@Domain/MirrorLog/Repository/MirrorLogRepository';
 
 chalk.level = 3;
 
@@ -35,6 +36,7 @@ export class Logger {
         else if (msg.startsWith('[WARN]')) discordMsg = '+ ' + msg;
 
         Logger.logBuffer.push(discordMsg);
+        MirrorLogRepository.insertMirrorLog({ type: 'log', message: Logger.stripAnsi(msg) }).catch(() => {});
 
         if (Logger.logBuffer.length >= Logger.BATCH_SIZE) {
             Logger.sendBatch();
