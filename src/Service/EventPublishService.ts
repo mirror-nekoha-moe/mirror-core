@@ -46,4 +46,11 @@ export class EventPublishService {
 
         await client.publish(SCORE_CHANNEL, JSON.stringify(scores));
     }
+
+    static async clearBeatmapsetCache(beatmapsetId: number): Promise<void> {
+        const client = this.getClient();
+        if (!client) return;
+
+        await client.del(`beatmapset:${beatmapsetId}`, `osz:${beatmapsetId}`);
+    }
 }

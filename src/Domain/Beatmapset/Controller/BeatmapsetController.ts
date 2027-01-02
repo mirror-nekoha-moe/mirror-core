@@ -14,6 +14,7 @@ import { Beatmap } from '@Domain/Beatmap/Model/BeatmapModel';
 import { ArchiveService } from '@Service/ArchiveService';
 import { OszService, OsuFile } from '@Service/OszService';
 import { BeatmapHelper } from '@Core/Beatmap/BeatmapHelper';
+import { EventPublishService } from '@Service/EventPublishService';
 
 const basePath = path.resolve(__dirname, Environment.env.STORAGE_DIR!);
 
@@ -416,6 +417,7 @@ export class BeatmapsetController {
         const stat = await fsp.stat(oszPath);
         await BeatmapsetRepository.updateDownloadState(BigInt(id), true, BigInt(stat.size));
         await BeatmapsetRepository.markDownloadedVersion(id);
+        await EventPublishService.clearBeatmapsetCache(id);
         console.log(chalk.green(`Imported .osz for beatmapset ${id}`));
     }
 
