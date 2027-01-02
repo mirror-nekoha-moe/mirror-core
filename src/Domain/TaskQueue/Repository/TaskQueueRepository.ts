@@ -32,8 +32,8 @@ export class TaskQueueRepository {
         const definitions = [
             {
                 task: 'fetch_beatmapset',
-                description: 'Force-fetch and process a single beatmapset from the osu! API. Use --force to re-download even if already on disk.',
-                params_schema: { id: 'number (required) - beatmapset ID', force: 'bool (optional) - re-download even if the file is up to date' },
+                description: 'Fetch and process beatmapsets from the osu! API.',
+                params_schema: { ids: 'Beatmapset IDs, comma separated', force: 'bool - re-download even if the file is up to date' },
             },
             {
                 task: 'sync_file_sizes',
